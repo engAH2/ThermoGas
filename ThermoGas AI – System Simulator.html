@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThermoGas AI – System Simulator</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--mute:#5f6b7a;--line:#e2e7ee;--pri:#1f5f8b;--pri2:#e8f1f8;--ok:#2e7d5b;--low:#2e7d5b;--med:#b8860b;--high:#d2691e;--crit:#c0392b;--side:#17324a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+[dir=rtl] body{font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--side);color:#dce6ef;padding:18px 14px;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:700;font-size:19px;color:#fff;margin-bottom:2px}
+.brand small{display:block;font-weight:400;font-size:11.5px;color:#9fb4c7;margin-top:3px}
+.nav{margin-top:14px;display:flex;flex-direction:column;gap:4px}
+.nav button{all:unset;cursor:pointer;padding:9px 11px;border-radius:7px;color:#cfdbe6;font-size:14px}
+.nav button:hover{background:#21425f}
+.nav button.on{background:#2b5478;color:#fff;font-weight:600}
+.nav .n{display:inline-block;width:20px;color:#8fb0cc}
+.side-foot{margin-top:auto;font-size:11.5px;color:#8ea3b6;line-height:1.6}
+.side-foot b{color:#cfe0ee;font-weight:600}
+.lang{all:unset;cursor:pointer;margin-top:10px;text-align:center;border:1px solid #4b6b88;border-radius:7px;padding:7px;color:#fff;font-size:13px}
+.lang:hover{background:#21425f}
+main{padding:20px 24px;max-width:1240px;width:100%}
+h1{font-size:21px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:13px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.gr{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:var(--pri);background:var(--pri2);border-radius:20px;padding:2px 8px;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:#fafbfc;font-size:13px}
+.seg button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+label.f{font-size:12.5px;color:var(--mute);display:block;margin:12px 0 6px}
+.btn{all:unset;cursor:pointer;background:var(--pri);color:#fff;border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px}
+.btn:hover{filter:brightness(1.08)}.btn[disabled]{opacity:.5;pointer-events:none}
+.btn2{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;background:#fff}
+.btn2:hover{border-color:var(--pri)}
+.file{font-size:12.5px}
+.msg{margin-top:10px;font-size:13px;border-radius:8px;padding:8px 11px;display:none}
+.msg.err{display:block;background:#fdecea;color:#8e2a1f}.msg.ok{display:block;background:#e8f5ee;color:#1f5e43}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 7px;text-align:start;white-space:nowrap}
+th{color:var(--mute);font-weight:600;background:#fafbfc}
+td.num,th.num{text-align:end;direction:ltr;unicode-bidi:isolate}
+.tw{overflow-x:auto}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.steps li{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#fbfcfd;color:#8a95a3}
+.steps li .d{width:20px;height:20px;border-radius:50%;border:2px solid #c9d2dc;display:grid;place-items:center;font-size:11px}
+.steps li.run{color:var(--ink);border-color:var(--pri);background:var(--pri2)}
+.steps li.run .d{border-color:var(--pri);border-top-color:transparent;animation:sp .8s linear infinite}
+.steps li.done{color:var(--ink)}.steps li.done .d{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.skip{opacity:.55}.steps li.skip .d{border-style:dashed}
+.steps .r{font-size:12px;color:var(--mute);direction:ltr;unicode-bidi:isolate}
+.steps .t{font-weight:600;font-size:13px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.views{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.views button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:6px;border:1px solid var(--line)}
+.views button.on{background:var(--side);color:#fff;border-color:var(--side)}
+.cv{width:100%;max-width:520px;display:block;border-radius:8px;background:#111;direction:ltr;image-rendering:auto}
+.cvwrap{direction:ltr}
+.vctl{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr}
+.vctl input{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+.kv span:nth-child(odd){color:var(--mute)}
+.kv b{direction:ltr;unicode-bidi:isolate}
+.big{font-size:34px;font-weight:700;direction:ltr;unicode-bidi:isolate;line-height:1}
+.lvl{display:inline-block;color:#fff;border-radius:6px;padding:3px 10px;font-weight:700;font-size:13px}
+.L-Low{background:var(--low)}.L-Medium{background:var(--med)}.L-High{background:var(--high)}.L-Critical{background:var(--crit)}
+.badge{display:inline-block;border-radius:6px;padding:3px 9px;font-weight:600;font-size:12.5px}
+.b-Confirmed{background:#e3f3ea;color:#1f5e43}.b-Check{background:#fff3d6;color:#7a5600}.b-Single{background:#e9edf2;color:#3c4a59}
+.gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--low) 0 30%,var(--med) 30% 55%,var(--high) 55% 75%,var(--crit) 75%);margin:14px 0 4px;direction:ltr}
+.gauge i{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .6s}
+.gl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);direction:ltr}
+.formula{direction:ltr;unicode-bidi:isolate;font-family:Consolas,Menlo,monospace;font-size:12.5px;background:#f6f8fa;border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-top:10px;line-height:1.6;text-align:left}
+.rules{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px}
+.rules li{padding:3px 0;color:var(--mute)}.rules li.hit{color:var(--ink);font-weight:600}
+.alert{border-radius:10px;padding:11px 14px;color:#fff;font-weight:600;display:none;margin-bottom:14px}
+.alert.on{display:flex;gap:10px;align-items:center}
+.alert.High{background:var(--high)}.alert.Critical{background:var(--crit);animation:pl 1.2s ease-in-out infinite}
+.alert.Notice{background:#fff3d6;color:#7a5600}
+@keyframes pl{50%{filter:brightness(1.15)}}
+.bars{display:flex;flex-direction:column;gap:6px;direction:ltr}
+.bar{display:grid;grid-template-columns:70px 1fr 44px;gap:8px;align-items:center;font-size:12px}
+.bar .tr{height:10px;background:#eef1f5;border-radius:5px;overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:5px;background:var(--pri)}
+.pt th,.pt td{text-align:center}
+.pt td.c{text-align:left;font-weight:600}
+.pt .mx{font-weight:700;color:var(--pri)}
+.shap{direction:ltr}
+.empty{color:var(--mute);font-size:13px;padding:20px 0;text-align:center}
+.layers{display:flex;flex-direction:column;gap:8px}
+.layer{border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center}
+.layer b{font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.arrow{text-align:center;color:#9aa7b5;font-size:13px;line-height:1}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+.hide{display:none!important}
+.prev{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.prev figure{margin:0;font-size:11.5px;color:var(--mute);text-align:center}
+.prev canvas{display:block;border-radius:6px;background:#111;margin-bottom:4px}
+tr.sel td{background:var(--pri2)}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px}.nav{flex-direction:row;margin:0;flex-wrap:wrap}.side-foot{display:none}.lang{margin:0}.g2,.g3,.gr{grid-template-columns:1fr}main{padding:14px}.layer{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">ThermoGas AI<small data-t="tagline"></small></div>
+  <div class="nav" id="nav">
+    <button data-p="upload" class="on"><span class="n">1</span><span data-t="nav_upload"></span></button>
+    <button data-p="results"><span class="n">2</span><span data-t="nav_results"></span></button>
+    <button data-p="history"><span class="n">3</span><span data-t="nav_history"></span></button>
+    <button data-p="system"><span class="n">i</span><span data-t="nav_system"></span></button>
+  </div>
+  <button class="lang" id="langBtn">العربية</button>
+  <div class="side-foot"><span data-t="foot1"></span><br><b>Streamlit · Python 3.10</b><br><span data-t="foot2"></span></div>
+</aside>
+<main>
+
+<!-- ============ UPLOAD ============ -->
+<section id="p-upload">
+  <h1 data-t="up_title"></h1>
+  <p class="sub" data-t="up_sub"></p>
+  <div class="grid gr">
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h3><span data-t="in_title"></span> <span class="tag">FR-1 – FR-3</span></h3>
+        <div class="seg" id="segType">
+          <button data-v="image" class="on" data-t="t_image"></button>
+          <button data-v="video" data-t="t_video"></button>
+        </div>
+        <label class="f" id="lblSample"></label>
+        <div class="seg" id="segSc">
+          <button data-v="nogas">No Gas</button>
+          <button data-v="perfume">Perfume</button>
+          <button data-v="smoke" class="on">Smoke</button>
+          <button data-v="mixture">Mixture</button>
+        </div>
+        <div id="trendBox" class="hide">
+          <label class="f" data-t="trend_lbl"></label>
+          <div class="seg" id="segTr">
+            <button data-v="exp" class="on">Expanding</button>
+            <button data-v="sta">Stable</button>
+            <button data-v="shr">Shrinking</button>
+          </div>
+        </div>
+        <div id="ownBox">
+          <label class="f" data-t="own_lbl"></label>
+          <div class="row" style="margin-top:0">
+            <input type="file" id="fileImg" class="file" accept=".jpg,.jpeg,.png,.mp4,.avi,image/*">
+            <button class="btn2 hide" id="clearImg" data-t="clear"></button>
+          </div>
+        </div>
+        <div class="msg" id="msgIn"></div>
+      </div>
+      <div class="card">
+        <h3><span data-t="sen_title"></span> <span class="tag">FR-4</span></h3>
+        <div class="seg" id="segSen">
+          <button data-v="sample" class="on" data-t="s_sample"></button>
+          <button data-v="none" data-t="s_none"></button>
+          <button data-v="faulty" data-t="s_faulty"></button>
+          <button data-v="upload" data-t="s_upload"></button>
+        </div>
+        <div id="csvBox" class="hide">
+          <div class="row"><input type="file" id="fileCsv" class="file" accept=".csv,text/csv"></div>
+          <div class="note" data-t="csv_fmt"></div>
+        </div>
+        <div class="tw" style="margin-top:10px" id="senPrev"></div>
+        <div class="msg" id="msgSen"></div>
+      </div>
+      <div class="row" style="margin-top:0">
+        <button class="btn" id="runBtn" data-t="run"></button>
+        <span class="note" id="runNote" style="margin:0"></span>
+      </div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h3 data-t="prev_title"></h3>
+        <div class="cvwrap"><canvas id="cvPrev" class="cv" width="412" height="312"></canvas></div>
+        <div class="note" id="prevNote"></div>
+      </div>
+      <div class="card">
+        <h3 data-t="pipe_title"></h3>
+        <ol class="steps" id="steps"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="p-results" class="hide">
+  <h1 data-t="res_title"></h1>
+  <p class="sub" id="resSub"></p>
+  <div id="noRes" class="card empty" data-t="no_res"></div>
+  <div id="resBody" class="hide">
+    <div class="alert" id="alertBar"></div>
+    <div class="grid gr">
+      <div class="card">
+        <h3 data-t="vis_title"></h3>
+        <div class="views" id="views">
+          <button data-v="input" data-t="v_input"></button>
+          <button data-v="pre" data-t="v_pre"></button>
+          <button data-v="det" class="on" data-t="v_det"></button>
+          <button data-v="cam">Grad-CAM</button>
+        </div>
+        <div class="cvwrap"><canvas id="cvRes" class="cv" width="412" height="312"></canvas></div>
+        <div class="vctl hide" id="vctl">
+          <button class="btn2" id="playBtn">▶</button>
+          <input type="range" id="frame" min="0" max="29" value="29">
+          <span id="frameLbl" style="font-size:12px;min-width:120px"></span>
+        </div>
+        <div class="note" id="visNote"></div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card">
+          <h3><span data-t="cond_title"></span> <span class="tag">FR-6 – FR-8</span></h3>
+          <div class="kv" id="condKv"></div>
+        </div>
+        <div class="card">
+          <h3><span data-t="risk_title"></span> <span class="tag">FR-14 · FR-15</span></h3>
+          <div style="display:flex;align-items:center;gap:14px"><div class="big" id="rs">0</div><div><span class="lvl" id="lvl"></span><div class="note" id="rsNote" style="margin-top:4px"></div></div></div>
+          <div class="gauge"><i id="gi" style="left:0"></i></div>
+          <div class="gl"><span>0</span><span>30</span><span>55</span><span>75</span><span>100</span></div>
+          <div class="formula" id="formula"></div>
+          <ul class="rules" id="rules"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card">
+        <h3><span data-t="prob_title"></span> <span class="tag">Late fusion</span></h3>
+        <div class="tw"><table class="pt" id="probT"></table></div>
+        <div class="note" id="probNote"></div>
+      </div>
+      <div class="card">
+        <h3><span data-t="reg_title"></span> <span class="tag">YOLOv8s · OpenCV</span></h3>
+        <div id="regBox"></div>
+      </div>
+      <div class="card">
+        <h3><span data-t="shap_title"></span> <span class="tag">SHAP TreeExplainer</span></h3>
+        <div id="shapBox"></div>
+      </div>
+    </div>
+    <div class="card hide" id="trendCard" style="margin-top:14px">
+      <h3><span data-t="trend_title"></span> <span class="tag">FR-12 · FR-13</span></h3>
+      <div id="trendSvg"></div>
+      <div class="note" id="trendNote"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section id="p-history" class="hide">
+  <h1 data-t="his_title"></h1>
+  <p class="sub" data-t="his_sub"></p>
+  <div class="card">
+    <h3><span>ANALYSIS</span> <span class="tag">SQLite</span></h3>
+    <div class="tw" id="tA"></div>
+    <div class="row">
+      <button class="btn" id="expBtn" data-t="export"></button>
+      <button class="btn2" id="copyBtn" data-t="copy"></button>
+      <span class="note" id="expNote" style="margin:0"></span>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>DETECTED_REGION</h3><div class="tw" id="tR"></div></div>
+    <div class="card"><h3>ALERT</h3><div class="tw" id="tL"></div></div>
+  </div>
+</section>
+
+<!-- ============ SYSTEM ============ -->
+<section id="p-system" class="hide">
+  <h1 data-t="sys_title"></h1>
+  <p class="sub" data-t="sys_sub"></p>
+  <div class="grid gr">
+    <div class="card">
+      <h3 data-t="arch_title"></h3>
+      <div class="layers" id="layers"></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h3><span data-t="cfg_title"></span> <span class="tag">config file</span></h3>
+        <div class="tw"><table id="cfgT"></table></div>
+      </div>
+      <div class="card">
+        <h3 data-t="data_title"></h3>
+        <div class="tw"><table id="dsT"></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+/* ---------------- i18n ---------------- */
+const T={en:{
+tagline:"Gas condition detection from thermal images",nav_upload:"Upload & Analysis",nav_results:"Results",nav_history:"History",nav_system:"How it works",
+foot1:"Simulated dashboard",foot2:"Model outputs are simulated",
+up_title:"Upload and analysis",up_sub:"Choose a thermal input and the sensor readings, then start the analysis.",
+in_title:"Thermal input",t_image:"Thermal image (JPG / PNG)",t_video:"Thermal video (MP4 / AVI)",
+lbl_img:"Sample from the MultimodalGasData test set",lbl_vid:"Sample thermal video (GasVid-style clip)",trend_lbl:"Region behaviour in the clip",
+own_lbl:"Or upload your own thermal image",clear:"Remove",
+sen_title:"Gas-sensor readings (CSV)",s_sample:"Sample readings",s_none:"No readings",s_faulty:"Faulty sensor",s_upload:"Upload CSV",
+csv_fmt:"One column per sensor: MQ-2, MQ-3, MQ-5, MQ-6, MQ-7, MQ-8, MQ-135 (the first row is used).",
+run:"Start analysis",prev_title:"Input preview",pipe_title:"Processing pipeline",
+res_title:"Results",no_res:"No analysis yet. Start one from the Upload & Analysis page.",
+vis_title:"Thermal view",v_input:"Input",v_pre:"Preprocessed",v_det:"Detection",
+cond_title:"Detected condition",risk_title:"Risk indicator",prob_title:"Class probabilities",reg_title:"Detected region",shap_title:"Sensor explanation",trend_title:"Region over time",
+his_title:"History",his_sub:"Every analysis is saved in the SQLite database. Select a row and export it as a CSV report (FR-17, FR-18).",
+export:"Download CSV report",copy:"Copy CSV",copied:"CSV copied to the clipboard.",dl_done:"CSV report downloaded.",no_hist:"No saved analyses yet.",
+sys_title:"How the system works",sys_sub:"The four layers of the architecture and the tools used in each one (Table 3.1, Figure 5.10).",
+arch_title:"Layered architecture",cfg_title:"Risk settings",data_title:"Datasets",
+condition:"Condition",confidence:"Confidence",agreement:"Agreement",mode:"Mode",thermal:"Thermal (ResNet-50)",sensor:"Sensors (Random Forest)",
+m_fused:"Late fusion (thermal + sensors)",m_single:"Single-source (thermal only)",
+c_Confirmed:"Confirmed",c_Check:"Check Required",c_Single:"Single-Source",
+noreg:"No gas region detected.",w:"Width w",h:"Height h",A:"Area A",R:"Area ratio R",ar:"Aspect ratio",fill:"Fill ratio (Otsu)",D:"Confidence D",boxes:"YOLO boxes",
+nms:(a,b,c)=>`${a} candidates → ${b} with confidence ≥ 0.25 → ${c} after NMS (IoU 0.45)`,
+shap_none:"No sensor readings: SHAP is not shown and the result is Single-Source.",shap_base:"Base value 0.25 → P_S",
+r1:"Rule 1: Check Required → at least Medium",r2:"Rule 2: Expanding and RS ≥ 55 → Critical",
+a_high:"Warning: High risk",a_crit:"Critical alert",a_notice:"Notice: the thermal and sensor results disagree. Please verify the case manually.",
+frame:"Frame",trend:"Trend",growth:"Growth G(t)",alert_frame:"alert at frame",
+max_note:"Highest level reached in the video",img_note:"Single image: no trend, so S and D share the weights (0.571 / 0.429)",
+own_note:"Your image: the region is found with Otsu thresholding (a stand-in for YOLOv8s); the class probabilities are simulated.",
+err_fmt:"Unsupported file format. Use JPG or PNG for images (MP4 / AVI videos use the sample clips here).",err_small:"The image is too small (minimum 32 × 32 pixels).",err_read:"The file could not be read.",ok_img:"Image accepted.",
+err_csv:"The CSV must contain the seven sensor columns with numeric values.",ok_csv:"Sensor CSV accepted.",
+need_csv:"Upload a sensor CSV file or choose another option.",
+vid_note:"30 frames sampled at 5 fps (6 s). Use the slider or ▶ to play.",
+pre_note:"Overlays removed (scale bar, text, logo), resized to 224 × 224 for ResNet-50 (640 × 640 for YOLO) and normalized.",
+cam_note:"Grad-CAM on the last convolutional block of ResNet-50: red areas influenced the decision most.",
+det_note:"Solid box: kept detection. Dashed boxes: candidates removed by the confidence threshold or NMS.",
+in_note:"Raw thermal image with the camera-app overlays.",
+src:"Source",lt:"Low",
+st_validate:"Validate input",st_frames:"Extract frames",st_pre:"Preprocess image",st_spre:"Preprocess sensors",st_thermal:"Classify thermal image",st_sensor:"Classify sensor readings",st_fuse:"Late fusion and agreement check",st_detect:"Detect gas region",st_region:"Analyse region",st_trend:"Compute spread trend",st_explain:"Generate explanations",st_risk:"Calculate risk level",st_save:"Save to history",
+skipped:"skipped",
+L_pres:"Presentation layer",L_app:"Application layer",L_ai:"AI model layer",L_data:"Data layer",
+l_pres:"Upload, results, explanations, alerts, history, CSV export",l_app:"Validation, preprocessing, frames, region analysis, fusion, risk, alerts",l_ai:"Thermal classifier, sensor classifier, region detector, explainers",l_data:"History database, model files, risk configuration, CSV reports",
+k:"Setting",v:"Value",ds:"Dataset",use:"Use",n:"Size",
+ds1:"Classification and fusion",ds2:"Training the detector",ds3:"Testing the video module",
+cfg_w:"Weights (S, D, T)",cfg_w1:"Single-image weights (S, D)",cfg_lv:"Levels",cfg_S:"Region size S",cfg_T:"Trend T",cfg_g:"Trend threshold (k = 5 frames)",cfg_f:"Fusion weights (w_T, w_S)",cfg_y:"YOLO thresholds",
+running:"Running…",done_note:"Analysis complete. Open the Results page.",
+},ar:{
+tagline:"كشف حالة الغاز من الصور الحرارية",nav_upload:"الرفع والتحليل",nav_results:"النتائج",nav_history:"السجل (History)",nav_system:"كيف يعمل النظام",
+foot1:"لوحة معلومات تجريبية",foot2:"مخرجات النماذج محاكاة",
+up_title:"رفع البيانات والتحليل",up_sub:"اختر المدخل الحراري وقراءات الحساسات، ثم ابدأ التحليل.",
+in_title:"المدخل الحراري",t_image:"صورة حرارية (JPG / PNG)",t_video:"فيديو حراري (MP4 / AVI)",
+lbl_img:"عينة من مجموعة الاختبار في MultimodalGasData",lbl_vid:"فيديو حراري تجريبي (بأسلوب GasVid)",trend_lbl:"سلوك المنطقة في المقطع",
+own_lbl:"أو ارفع صورة حرارية من جهازك",clear:"إزالة",
+sen_title:"قراءات حساسات الغاز (CSV)",s_sample:"قراءات العينة",s_none:"بدون قراءات",s_faulty:"حساس معطّل",s_upload:"رفع ملف CSV",
+csv_fmt:"عمود لكل حساس: MQ-2, MQ-3, MQ-5, MQ-6, MQ-7, MQ-8, MQ-135 (يُستخدم الصف الأول).",
+run:"ابدأ التحليل",prev_title:"معاينة المدخل",pipe_title:"مراحل المعالجة (Pipeline)",
+res_title:"النتائج",no_res:"لا يوجد تحليل بعد. ابدأ من صفحة الرفع والتحليل.",
+vis_title:"العرض الحراري",v_input:"المدخل",v_pre:"بعد المعالجة",v_det:"الكشف (Detection)",
+cond_title:"الحالة المكتشفة",risk_title:"مؤشر الخطر (Risk Indicator)",prob_title:"احتمالات الفئات",reg_title:"المنطقة المكتشفة",shap_title:"تفسير قراءات الحساسات",trend_title:"المنطقة عبر الزمن",
+his_title:"السجل (History)",his_sub:"يُحفظ كل تحليل في قاعدة بيانات SQLite. اختر صفاً وصدّره كتقرير CSV (FR-17, FR-18).",
+export:"تنزيل تقرير CSV",copy:"نسخ CSV",copied:"تم نسخ CSV إلى الحافظة.",dl_done:"تم تنزيل تقرير CSV.",no_hist:"لا توجد تحليلات محفوظة بعد.",
+sys_title:"كيف يعمل النظام",sys_sub:"الطبقات الأربع في معمارية النظام والأدوات المستخدمة في كل طبقة (Table 3.1, Figure 5.10).",
+arch_title:"المعمارية الطبقية (Layered Architecture)",cfg_title:"إعدادات الخطر",data_title:"مجموعات البيانات (Datasets)",
+condition:"الحالة",confidence:"الثقة (Confidence)",agreement:"التوافق (Agreement)",mode:"النمط",thermal:"الحراري (ResNet-50)",sensor:"الحساسات (Random Forest)",
+m_fused:"Late fusion (حراري + حساسات)",m_single:"Single-source (حراري فقط)",
+c_Confirmed:"Confirmed",c_Check:"Check Required",c_Single:"Single-Source",
+noreg:"لم تُكتشف منطقة غاز.",w:"العرض w",h:"الارتفاع h",A:"المساحة A",R:"نسبة المساحة R",ar:"Aspect ratio",fill:"Fill ratio (Otsu)",D:"الثقة D",boxes:"صناديق YOLO",
+nms:(a,b,c)=>`${a} مرشّحة ← ${b} بثقة ≥ 0.25 ← ${c} بعد NMS (IoU 0.45)`,
+shap_none:"لا توجد قراءات حساسات: لا يظهر SHAP وتكون النتيجة Single-Source.",shap_base:"القيمة الأساسية 0.25 ← P_S",
+r1:"القاعدة 1: Check Required ← Medium على الأقل",r2:"القاعدة 2: Expanding و RS ≥ 55 ← Critical",
+a_high:"تحذير: خطر High",a_crit:"تنبيه Critical",a_notice:"تنبيه: نتيجة الصورة الحرارية تختلف عن نتيجة الحساسات. يُرجى التحقق يدوياً.",
+frame:"الإطار",trend:"الاتجاه (Trend)",growth:"معدل النمو G(t)",alert_frame:"التنبيه عند الإطار",
+max_note:"أعلى مستوى وصل إليه الفيديو",img_note:"صورة واحدة: لا يوجد اتجاه، فيتقاسم S و D الأوزان \u2066(0.571 / 0.429)\u2069",
+own_note:"صورتك: تُحدَّد المنطقة بطريقة Otsu thresholding (بديل عن YOLOv8s)، واحتمالات الفئات محاكاة.",
+err_fmt:"صيغة الملف غير مدعومة. استخدم JPG أو PNG للصور (الفيديو MP4 / AVI يُستخدم هنا من المقاطع التجريبية).",err_small:"الصورة صغيرة جداً (الحد الأدنى 32 × 32 بكسل).",err_read:"تعذّرت قراءة الملف.",ok_img:"تم قبول الصورة.",
+err_csv:"يجب أن يحتوي ملف CSV على أعمدة الحساسات السبعة بقيم رقمية.",ok_csv:"تم قبول ملف الحساسات.",
+need_csv:"ارفع ملف CSV للحساسات أو اختر خياراً آخر.",
+vid_note:"30 إطاراً بمعدل 5 fps (6 ثوانٍ). استخدم المؤشر أو ▶ للتشغيل.",
+pre_note:"إزالة العناصر المضافة (مقياس الحرارة والنص والشعار)، ثم تغيير الحجم إلى 224 × 224 لـ ResNet-50 (و 640 × 640 لـ YOLO) والتطبيع (Normalization).",
+cam_note:"Grad-CAM على آخر طبقة التفافية في ResNet-50: المناطق الحمراء هي الأكثر تأثيراً في القرار.",
+det_note:"الصندوق المتصل: الكشف المعتمد. الصناديق المتقطعة: مرشّحات حُذفت بحد الثقة أو NMS.",
+in_note:"الصورة الحرارية الأصلية مع عناصر تطبيق الكاميرا.",
+src:"المصدر",lt:"Low",
+st_validate:"التحقق من المدخل",st_frames:"استخراج الإطارات",st_pre:"معالجة الصورة",st_spre:"معالجة قراءات الحساسات",st_thermal:"تصنيف الصورة الحرارية",st_sensor:"تصنيف قراءات الحساسات",st_fuse:"الدمج المتأخر وفحص التوافق",st_detect:"كشف منطقة الغاز",st_region:"تحليل المنطقة",st_trend:"حساب اتجاه الانتشار",st_explain:"توليد التفسيرات",st_risk:"حساب مستوى الخطر",st_save:"الحفظ في السجل",
+skipped:"تم التخطي",
+L_pres:"طبقة العرض (Presentation)",L_app:"طبقة التطبيق (Application)",L_ai:"طبقة النماذج (AI Model)",L_data:"طبقة البيانات (Data)",
+l_pres:"الرفع، النتائج، التفسيرات، التنبيهات، السجل، تصدير CSV",l_app:"التحقق، المعالجة، الإطارات، تحليل المنطقة، الدمج، الخطر، التنبيهات",l_ai:"مصنّف الصور الحرارية، مصنّف الحساسات، كاشف المنطقة، أدوات التفسير",l_data:"قاعدة بيانات السجل، ملفات النماذج، إعدادات الخطر، تقارير CSV",
+k:"الإعداد",v:"القيمة",ds:"مجموعة البيانات",use:"الاستخدام",n:"الحجم",
+ds1:"التصنيف والدمج",ds2:"تدريب الكاشف",ds3:"اختبار وحدة الفيديو",
+cfg_w:"الأوزان (S, D, T)",cfg_w1:"أوزان الصورة الواحدة (S, D)",cfg_lv:"المستويات",cfg_S:"حجم المنطقة S",cfg_T:"الاتجاه T",cfg_g:"حد الاتجاه (k = 5 إطارات)",cfg_f:"أوزان الدمج (w_T, w_S)",cfg_y:"حدود YOLO",
+running:"جارٍ التحليل…",done_note:"اكتمل التحليل. افتح صفحة النتائج.",
+}};
+let L='en';const t=k=>T[L][k]??k;
+
+/* ---------------- data ---------------- */
+const CL=['No Gas','Perfume','Smoke','Mixture'];const KEY=['nogas','perfume','smoke','mixture'];
+const SENS=['MQ-2','MQ-3','MQ-5','MQ-6','MQ-7','MQ-8','MQ-135'];
+const SC={
+ nogas:{PT:[.93,.03,.02,.02],PS:[.90,.05,.03,.02],R:0,D:0,cx:.42,cy:.45,vR:0,raw:[412,376,352,361,447,428,388],
+   shap:[.12,.10,.06,.05,.13,.08,.11]},
+ perfume:{PT:[.08,.78,.06,.08],PS:[.05,.84,.04,.07],R:4.0,D:.62,cx:.40,cy:.46,vR:6,raw:[468,642,418,431,482,463,566],
+   shap:[-.03,.27,.05,.03,-.02,.04,.25]},
+ smoke:{PT:[.03,.05,.86,.06],PS:[.02,.04,.89,.05],R:12.4,D:.91,cx:.42,cy:.44,vR:18,raw:[721,483,452,469,694,522,612],
+   shap:[.24,-.03,.04,.03,.19,.04,.13]},
+ mixture:{PT:[.02,.08,.12,.78],PS:[.01,.06,.09,.84],R:21,D:.88,cx:.44,cy:.46,vR:26,raw:[758,701,497,512,719,561,684],
+   shap:[.17,.16,.03,.02,.10,.03,.08]}
+};
+const FAULTY={nogas:{PS:[.12,.06,.70,.12],raw:[1023,380,350,362,452,431,392],shap:[.38,.01,.02,.01,.03,.01,.04]},
+ other:{PS:[.71,.10,.10,.09],raw:[0,371,349,358,441,425,383],shap:[.31,.05,.03,.02,.04,.03,.04]}};
+const W0=206,H0=156,VW=320,VH=240,NF=30;
+
+/* ---------------- state ---------------- */
+const st={type:'image',sc:'smoke',tr:'exp',sen:'sample',own:null,ownName:'',csv:null,csvName:'',res:null,view:'det',frame:NF-1,playing:null,running:false,
+ db:{A:[],R:[],L:[]},sel:null,next:1};
+
+/* ---------------- utils ---------------- */
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const $=id=>document.getElementById(id);
+const f2=x=>(+x).toFixed(2),f1=x=>(+x).toFixed(1);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function argmax(a){let m=0;a.forEach((v,i)=>{if(v>a[m])m=i});return m}
+function iron(v){const s=[[0,0,0,10],[.18,40,0,90],[.38,150,0,110],[.58,225,60,20],[.78,250,170,0],[1,255,250,220]];v=clamp(v,0,1);
+ for(let i=1;i<s.length;i++)if(v<=s[i][0]){const a=s[i-1],b=s[i],k=(v-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k]}return[255,250,220]}
+function jet(v){v=clamp(v,0,1);return[255*clamp(1.5-Math.abs(4*v-3),0,1),255*clamp(1.5-Math.abs(4*v-2),0,1),255*clamp(1.5-Math.abs(4*v-1),0,1)]}
+
+/* ---------------- risk (Section 5.9) ---------------- */
+function Sval(R){return R<=0?0:R<5?.25:R<15?.5:R<30?.75:1}
+function lvlOf(s){return s<30?'Low':s<55?'Medium':s<75?'High':'Critical'}
+const ORD=['Low','Medium','High','Critical'];
+function riskOf(D,R,trend,agree){const S=Sval(R);let score,wS,wD,wT,Tv=null;
+ if(R<=0){D=0}
+ if(trend){Tv={Shrinking:0,Stable:.5,Expanding:1}[trend];wS=.4;wD=.3;wT=.3;score=100*(wS*S+wD*D+wT*Tv)}
+ else{wS=.571;wD=.429;score=100*(wS*S+wD*D)}
+ score=Math.round(score*10)/10;let lv=lvlOf(score);const base=lv,hit=[];
+ if(agree==='Check'&&ORD.indexOf(lv)<1){lv='Medium';hit.push(1)}else if(agree==='Check')hit.push(0);
+ if(trend==='Expanding'&&score>=55&&lv!=='Critical'){lv='Critical';hit.push(2)}
+ return{S,D,Tv,wS,wD,wT,score,base,level:lv,hit}}
+
+/* ---------------- synthetic thermal field ---------------- */
+function boxFromR(R,cx,cy,W,H){if(R<=0)return null;const area=R/100*W*H,ar=1.25;let w=Math.sqrt(area*ar),h=area/w;
+ w=Math.min(w,W*.9);h=Math.min(h,H*.9);let x1=clamp(cx*W-w/2,2,W-w-2),y1=clamp(cy*H-h/2,2,H-h-2);return{x1,y1,x2:x1+w,y2:y1+h,w,h}}
+function makeField(W,H,box,seed,video){const r=rng(seed),F=new Float32Array(W*H);
+ const blobs=[];for(let i=0;i<6;i++)blobs.push([r()*W,r()*H,(.15+r()*.25)*W,(r()-.5)*.08]);
+ const mach=video?null:{x1:.70*W,x2:.88*W,y1:.56*H,y2:.88*H};
+ const pb=[];if(box){const n=16;for(let i=0;i<n;i++)pb.push([box.x1+box.w*(.15+.7*r()),box.y1+box.h*(.15+.7*r()),Math.max(1.5,Math.min(box.w,box.h)*(.08+.12*r())),.35+.45*r()])}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=video?.38+.10*(y/H):.22+.12*(y/H);
+  for(const b of blobs){const d=((x-b[0])**2+(y-b[1])**2)/(b[2]*b[2]);v+=b[3]*Math.exp(-d)}
+  if(mach){const dx=Math.max(mach.x1-x,0,x-mach.x2),dy=Math.max(mach.y1-y,0,y-mach.y2);v+=.33*Math.exp(-(dx*dx+dy*dy)/20)}
+  let g=0;for(const b of pb){g+=b[3]*Math.exp(-((x-b[0])**2+(y-b[1])**2)/(2*b[2]*b[2]))}
+  v+=(video?.30:.48)*(1-Math.exp(-1.6*g));v+=(r()-.5)*.035;F[y*W+x]=clamp(v,0,1)}
+ return{F,W,H,mach}}
+function otsuFill(fd,box){if(!box)return 0;const hist=new Array(64).fill(0);let n=0;const px=[];
+ for(let y=Math.floor(box.y1);y<box.y2;y++)for(let x=Math.floor(box.x1);x<box.x2;x++){const v=fd.F[y*fd.W+x];const b=Math.min(63,Math.floor(v*64));hist[b]++;n++;px.push(b)}
+ let sum=0;for(let i=0;i<64;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=0;
+ for(let i=0;i<64;i++){wB+=hist[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,bt=wB*wF*(mB-mF)**2;if(bt>best){best=bt;th=i}}
+ return px.filter(b=>b>th).length/n}
+
+/* ---------------- drawing ---------------- */
+function drawField(cv,fd,gray){const c=cv.getContext('2d');const im=c.createImageData(fd.W,fd.H);
+ for(let i=0;i<fd.F.length;i++){const v=fd.F[i];const p=gray?[v*255,v*255,v*255]:iron(v);im.data[i*4]=p[0];im.data[i*4+1]=p[1];im.data[i*4+2]=p[2];im.data[i*4+3]=255}
+ const tmp=document.createElement('canvas');tmp.width=fd.W;tmp.height=fd.H;tmp.getContext('2d').putImageData(im,0,0);
+ c.imageSmoothingEnabled=true;c.drawImage(tmp,0,0,cv.width,cv.height);return tmp}
+function drawOverlay(cv){const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.save();c.direction='ltr';
+ const g=c.createLinearGradient(0,20,0,H-20);for(let i=0;i<=10;i++){const p=iron(1-i/10);g.addColorStop(i/10,`rgb(${p})`)}
+ c.fillStyle=g;c.fillRect(W-22,20,12,H-40);c.fillStyle='#fff';c.font='11px Arial';c.textAlign='right';c.fillText('34.8°',W-26,28);c.fillText('21.2°',W-26,H-22);
+ c.textAlign='left';c.font='bold 12px Arial';c.fillText('+ 27.4°C',8,18);c.font='10px Arial';c.fillText('Lab · Najran',8,H-10);
+ c.beginPath();c.arc(W-60,H-14,6,0,7);c.fillStyle='#e8e8e8';c.fill();c.fillStyle='#fff';c.fillText('Seek',W-50,H-10);c.restore()}
+function drawBoxes(cv,fd,res,fr){const c=cv.getContext('2d'),sx=cv.width/fd.W,sy=cv.height/fd.H;c.save();c.direction='ltr';
+ const cand=fr?fr.cand:res.cand,box=fr?fr.box:res.box,D=fr?fr.D:res.D;
+ (cand||[]).forEach(b=>{c.setLineDash([5,4]);c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1.3;c.strokeRect(b.x1*sx,b.y1*sy,(b.x2-b.x1)*sx,(b.y2-b.y1)*sy);
+   c.setLineDash([]);c.fillStyle='rgba(255,255,255,.85)';c.font='10px Arial';c.fillText(f2(b.c),b.x1*sx+2,b.y2*sy-3)});
+ if(box){c.setLineDash([]);c.strokeStyle='#00e5ff';c.lineWidth=2.5;c.strokeRect(box.x1*sx,box.y1*sy,box.w*sx,box.h*sy);
+  const lab='gas '+f2(D);c.font='bold 12px Arial';const tw=c.measureText(lab).width+8;let ly=box.y1*sy-18;if(ly<0)ly=box.y2*sy;
+  c.fillStyle='#00e5ff';c.fillRect(box.x1*sx-1,ly,tw,18);c.fillStyle='#002b36';c.fillText(lab,box.x1*sx+3,ly+13)}
+ c.restore()}
+function drawCam(cv,fd,res,fr){const c=cv.getContext('2d');const box=fr?fr.box:res.box;
+ let cx,cy,s,amp;if(box){cx=(box.x1+box.x2)/2;cy=(box.y1+box.y2)/2;s=Math.max(box.w,box.h)*.55;amp=1}else if(fd.mach){cx=(fd.mach.x1+fd.mach.x2)/2;cy=(fd.mach.y1+fd.mach.y2)/2;s=fd.W*.16;amp=.45}else{cx=fd.W/2;cy=fd.H/2;s=fd.W*.3;amp=.25}
+ const gw=56,gh=Math.round(56*fd.H/fd.W),im=c.createImageData(gw,gh);
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const X=x/gw*fd.W,Y=y/gh*fd.H;const v=amp*Math.exp(-((X-cx)**2+(Y-cy)**2)/(2*s*s));const p=jet(v),i=(y*gw+x)*4;im.data[i]=p[0];im.data[i+1]=p[1];im.data[i+2]=p[2];im.data[i+3]=110+120*v}
+ const tmp=document.createElement('canvas');tmp.width=gw;tmp.height=gh;tmp.getContext('2d').putImageData(im,0,0);c.globalAlpha=.55;c.drawImage(tmp,0,0,cv.width,cv.height);c.globalAlpha=1}
+
+/* ---------------- own image ---------------- */
+function fieldFromImage(img){const s=Math.min(1,320/Math.max(img.width,img.height));const W=Math.max(32,Math.round(img.width*s)),H=Math.max(32,Math.round(img.height*s));
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(img,0,0,W,H);const d=c.getImageData(0,0,W,H).data;
+ const F=new Float32Array(W*H);for(let i=0;i<W*H;i++)F[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;return{F,W,H,mach:null,img:cv}}
+function detectOtsu(fd){const hist=new Array(64).fill(0);fd.F.forEach(v=>hist[Math.min(63,Math.floor(v*64))]++);const n=fd.F.length;let sum=0;for(let i=0;i<64;i++)sum+=i*hist[i];
+ let sB=0,wB=0,best=0,th=0;for(let i=0;i<64;i++){wB+=hist[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hist[i];const bt=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(bt>best){best=bt;th=i}}
+ const W=fd.W,H=fd.H,m=new Uint8Array(W*H);for(let i=0;i<n;i++)m[i]=Math.floor(fd.F[i]*64)>th?1:0;
+ const seen=new Uint8Array(W*H);let bestC=null;
+ for(let i=0;i<n;i++){if(!m[i]||seen[i])continue;let q=[i],k=0,x1=W,y1=H,x2=0,y2=0,cnt=0;seen[i]=1;
+  while(k<q.length){const p=q[k++],x=p%W,y=(p/W)|0;cnt++;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y;
+   for(const o of[p-1,p+1,p-W,p+W]){if(o<0||o>=n||seen[o]||!m[o])continue;if((o===p-1&&x===0)||(o===p+1&&x===W-1))continue;seen[o]=1;q.push(o)}}
+  if(!bestC||cnt>bestC.cnt)bestC={cnt,x1,y1,x2:x2+1,y2:y2+1}}
+ if(!bestC||bestC.cnt<n*.005)return{box:null,D:0};const b=bestC;b.w=b.x2-b.x1;b.h=b.y2-b.y1;
+ if(b.w*b.h>n*.85)return{box:null,D:0};
+ let inS=0,inN=0,out=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=fd.F[y*W+x];if(x>=b.x1&&x<b.x2&&y>=b.y1&&y<b.y2){inS+=v;inN++}else out+=v}
+ const D=clamp(.4+1.6*Math.abs(inS/inN-out/Math.max(1,n-inN)),.3,.95);return{box:{x1:b.x1,y1:b.y1,x2:b.x2,y2:b.y2,w:b.w,h:b.h},D}}
+
+/* ---------------- candidates (YOLO + NMS illustration) ---------------- */
+function candidates(box,D,fd,r){const out=[];if(!box)return{cand:[{x1:fd.W*.1,y1:fd.H*.12,x2:fd.W*.22,y2:fd.H*.26,c:.11}],n:[1,0,0]};
+ for(let i=0;i<2;i++){const j=(r()-.5)*.18;out.push({x1:box.x1+box.w*j,y1:box.y1+box.h*(r()-.5)*.15,x2:box.x2+box.w*j*.6,y2:box.y2+box.h*(r()-.5)*.12,c:D*(.55+.25*r())})}
+ const lw=fd.W*.08;out.push({x1:fd.W*.08,y1:fd.H*.1,x2:fd.W*.08+lw,y2:fd.H*.1+lw*.8,c:.12+.08*r()});
+ return{cand:out,n:[4,3,1]}}
+
+/* ---------------- sensors ---------------- */
+const MU=SENS.map((_,j)=>KEY.reduce((s,k)=>s+SC[k].raw[j],0)/4),SD=SENS.map((_,j)=>Math.sqrt(KEY.reduce((s,k)=>s+(SC[k].raw[j]-MU[j])**2,0)/4)+40);
+function psFromRaw(raw){const z=raw.map((v,j)=>(v-MU[j])/SD[j]);const d=KEY.map(k=>Math.sqrt(SC[k].raw.reduce((s,v,j)=>s+((v-MU[j])/SD[j]-z[j])**2,0)));
+ const e=d.map(x=>Math.exp(-x*1.6)),s=e.reduce((a,b)=>a+b,0);const p=e.map(x=>Math.round(x/s*100)/100);const k=argmax(p);p[k]=Math.round((1-p.reduce((a,b,i)=>i===k?a:a+b,0))*100)/100;
+ const ci=argmax(p),prof=SC[KEY[ci]].shap;return{PS:p,shap:prof}}
+function sensorInput(){if(st.sen==='none')return null;
+ if(st.sen==='upload'){if(!st.csv)return'missing';const r=psFromRaw(st.csv);return{raw:st.csv,PS:r.PS,shap:r.shap,file:st.csvName}}
+ const sc=SC[st.sc];if(st.sen==='faulty'){const f=st.sc==='nogas'?FAULTY.nogas:FAULTY.other;return{raw:f.raw,PS:f.PS,shap:f.shap,file:sampleName()+'_sensors.csv',faulty:true}}
+ return{raw:sc.raw,PS:sc.PS,shap:sc.shap,file:sampleName()+'_sensors.csv'}}
+function sampleName(){return st.type==='video'?`gasvid_${st.sc}_${st.tr}`:`mgd_test_${{nogas:'0118',perfume:'1742',smoke:'3305',mixture:'5061'}[st.sc]}`}
+function shapVals(prof,p){const s=prof.reduce((a,b)=>a+b,0);return prof.map(v=>v/s*(p-.25))}
+
+/* ---------------- analysis ---------------- */
+function fuse(PT,PS){if(!PS)return{PF:PT,agree:'Single'};const PF=PT.map((v,i)=>.5*v+.5*PS[i]);return{PF,agree:argmax(PT)===argmax(PS)?'Confirmed':'Check'}}
+function trendOf(G){return G===null?null:G>.10?'Expanding':G<-.10?'Shrinking':'Stable'}
+
+function analyse(){const sens=sensorInput();const sc=SC[st.sc];const r=rng(7+KEY.indexOf(st.sc)*13+(st.type==='video'?101:0)+(st.tr.length));
+ let PT=sc.PT.slice(),fd,box,D,own=false,R;
+ if(st.type==='image'){
+  if(st.own){own=true;fd=fieldFromImage(st.own);const d=detectOtsu(fd);box=d.box;D=d.D;if(!box)PT=SC.nogas.PT.slice()}
+  else{fd=makeField(W0,H0,boxFromR(sc.R,sc.cx,sc.cy,W0,H0),31+KEY.indexOf(st.sc),false);box=boxFromR(sc.R,sc.cx,sc.cy,W0,H0);D=sc.D}
+  R=box?box.w*box.h/(fd.W*fd.H)*100:0;
+  const PS=sens&&sens!=='missing'?sens.PS:null,fu=fuse(PT,PS);const ci=argmax(fu.PF);
+  const rk=riskOf(D,R,null,fu.agree);const cd=candidates(box,D,fd,r);
+  return{type:'image',own,fd,box,D:box?D:0,R,fill:otsuFill(fd,box),PT,PS,PF:fu.PF,agree:fu.agree,ci,conf:fu.PF[ci],rk,sens:PS?sens:null,cand:cd.cand,ncand:cd.n,file:own?st.ownName:sampleName()+'.png'}}
+ // video
+ const frames=[];const Rend=sc.vR;const PS=sens&&sens!=='missing'?sens.PS:null,fu=fuse(PT,PS);const ci=argmax(fu.PF);
+ const Rs=[];for(let i=0;i<NF;i++){const p=i/(NF-1);let Ri=0;if(Rend>0){Ri=st.tr==='exp'?Rend*(.35+.65*p):st.tr==='sta'?Rend*.8:Rend*(1-.65*p);Ri*=1+(r()-.5)*.02}Rs.push(Ri)}
+ let best=null;
+ for(let i=0;i<NF;i++){const bx=boxFromR(Rs[i],sc.cx+.03*Math.sin(i/6),sc.cy,VW,VH);const Di=bx?clamp(sc.D-.01+(r()-.5)*.03,0,.99):0;
+  const Ri=bx?bx.w*bx.h/(VW*VH)*100:0;let G=null,tr=null;
+  if(i>=5){const Rp=frames[i-5].R;if(Rp>0){G=(Ri-Rp)/Rp;tr=trendOf(G)}else if(Ri>0){tr='Expanding'}}
+  const rk=riskOf(Di,Ri,tr,fu.agree);const fr={i,R:Ri,D:Di,box:bx,G,tr,rk,seed:500+i};frames.push(fr);
+  if(!best||ORD.indexOf(rk.level)>ORD.indexOf(best.rk.level)||(rk.level===best.rk.level&&rk.score>best.rk.score))best=fr}
+ frames.forEach(f=>{f.fd=null});
+ const last=frames[NF-1];const cd=candidates(last.box,last.D,{W:VW,H:VH},r);last.cand=cd.cand;
+ return{type:'video',frames,best,last,PT,PS,PF:fu.PF,agree:fu.agree,ci,conf:fu.PF[ci],rk:best.rk,sens:PS?sens:null,ncand:cd.n,file:sampleName()+'.mp4',sc:st.sc}}
+function frameField(res,i){const f=res.frames[i];if(!f.fd)f.fd=makeField(VW,VH,f.box,900+KEY.indexOf(res.sc)*7,true);return f.fd}
+
+/* ---------------- pipeline animation ---------------- */
+function stepsDef(){const v=st.type==='video',s=st.sen!=='none';
+ return[['validate','Python',true],v?['frames','OpenCV · 5 fps',true]:null,['pre','OpenCV · NumPy',true],['spre','Pandas · StandardScaler',s],['thermal','PyTorch · ResNet-50',true],['sensor','Scikit-learn · Random Forest',s],
+ ['fuse','P_F = 0.5 P_T + 0.5 P_S',s],['detect','Ultralytics YOLOv8s',true],['region','OpenCV · Otsu',true],v?['trend','G(t), k = 5',true]:null,['explain','pytorch-grad-cam · SHAP',true],['risk','RiskAssessor',true],['save','SQLite',true]].filter(Boolean)}
+function stepResult(id,res){const c=CL[res.ci];switch(id){
+ case'validate':return res.type==='video'?'MP4 ✓':'PNG ✓';case'frames':return'30 frames · 320×240';
+ case'pre':return'224×224 · 640×640';case'spre':return res.sens?'7 sensors · z-score':'';
+ case'thermal':{const k=argmax(res.PT);return`P_T: ${CL[k]} ${f2(res.PT[k])}`}
+ case'sensor':{if(!res.PS)return'';const k=argmax(res.PS);return`P_S: ${CL[k]} ${f2(res.PS[k])}`}
+ case'fuse':return res.PS?`${c} ${f2(res.conf)} · ${t('c_'+res.agree)}`:'';
+ case'detect':{const b=res.type==='video'?res.last.box:res.box;return b?`1 box · conf ${f2(res.type==='video'?res.last.D:res.D)}`:'0 boxes'}
+ case'region':return`R = ${f1(res.type==='video'?res.last.R:res.R)}%`;
+ case'trend':return`${res.last.tr||'—'}${res.last.G!==null?' · G = '+(res.last.G*100).toFixed(1)+'%':''}`;
+ case'explain':return res.sens?'Grad-CAM + SHAP':'Grad-CAM';case'risk':return`RS ${f1(res.rk.score)} · ${res.rk.level}`;
+ case'save':return`analysis_id ${st.next}`}return''}
+function renderSteps(state){const ul=$('steps');ul.innerHTML='';stepsDef().forEach(([id,tool,on],i)=>{const li=document.createElement('li');const s=state?state[i]:'';
+ li.className=on?s:'skip';li.innerHTML=`<span class="d">${s==='done'?'✓':''}</span><span><span class="t">${t('st_'+id)}</span> <span class="tag">${tool}</span></span><span class="r">${!on?t('skipped'):(s==='done'&&st._res?stepResult(id,st._res):'')}</span>`;ul.appendChild(li)})}
+function run(){if(st.running)return;if(st.sen==='upload'&&!st.csv){showMsg('msgSen','err',t('need_csv'));return}
+ st.running=true;$('runBtn').setAttribute('disabled','');$('runNote').textContent=t('running');
+ const res=analyse();st._res=res;const defs=stepsDef(),state=defs.map(()=>'');let i=0;
+ const tick=()=>{if(i>0)state[i-1]='done';while(i<defs.length&&!defs[i][2])i++;if(i>=defs.length){finish(res);renderSteps(state);return}
+  state[i]='run';renderSteps(state);i++;setTimeout(tick,330)};tick()}
+function finish(res){st.running=false;$('runBtn').removeAttribute('disabled');$('runNote').textContent=t('done_note');
+ res.id=st.next++;res.time=new Date();saveDB(res);st.res=res;st.frame=res.type==='video'?(res.best.i):0;st.view='det';
+ setTimeout(()=>go('results'),500)}
+
+/* ---------------- DB ---------------- */
+function ts(d){const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`}
+function saveDB(res){const id=res.id,PTk=argmax(res.PT);
+ st.db.A.unshift({analysis_id:id,input_type:res.type,input_file:res.file,sensor_file:res.sens?res.sens.file:'NULL',thermal_class:CL[PTk],sensor_class:res.PS?CL[argmax(res.PS)]:'NULL',fused_class:CL[res.ci],agreement_status:t('c_'+res.agree),risk_score:f1(res.rk.score),risk_level:res.rk.level,heatmap_path:`outputs/heatmaps/A${String(id).padStart(4,'0')}.png`,created_at:ts(res.time)});
+ if(res.type==='image'){if(res.box)st.db.R.unshift(reg(id,1,'NULL',res.box,res.R,res.D,'NULL'))}
+ else res.frames.filter(f=>f.box).filter((f,j)=>f.i%5===4||f.i===res.best.i).forEach(f=>st.db.R.unshift(reg(id,f.i+1,f.i,f.box,f.R,f.D,f.tr||'NULL')));
+ if(res.rk.level==='High'||res.rk.level==='Critical')st.db.L.unshift({alert_id:st.db.L.length+1,analysis_id:id,risk_level:res.rk.level,frame_index:res.type==='video'?res.best.i:'NULL',created_at:ts(res.time)});
+ st.sel=id}
+function reg(id,no,fi,b,R,D,tr){return{analysis_id:id,region_no:no,frame_index:fi,bbox_x:Math.round(b.x1),bbox_y:Math.round(b.y1),width:Math.round(b.w),height:Math.round(b.h),area_ratio:f1(R),confidence:f2(D),trend:tr}}
+
+/* ---------------- render: upload ---------------- */
+function showMsg(id,cls,txt){const m=$(id);m.className='msg '+cls;m.textContent=txt}
+function renderUpload(){$('lblSample').textContent=t(st.type==='video'?'lbl_vid':'lbl_img');
+ $('trendBox').classList.toggle('hide',st.type!=='video');$('ownBox').classList.toggle('hide',st.type==='video');
+ $('csvBox').classList.toggle('hide',st.sen!=='upload');
+ const sens=sensorInput();const tb=$('senPrev');
+ if(!sens||sens==='missing')tb.innerHTML='';else tb.innerHTML=`<table><tr>${SENS.map(s=>`<th class="num">${s}</th>`).join('')}</tr><tr>${sens.raw.map((v,j)=>`<td class="num"${sens.faulty&&j===0?' style="color:#c0392b;font-weight:700"':''}>${v}</td>`).join('')}</tr></table>`;
+ drawPreview()}
+function drawPreview(){const cv=$('cvPrev'),c=cv.getContext('2d');let note='';
+ if(st.type==='image'){if(st.own){const fd=fieldFromImage(st.own);cv.width=412;cv.height=Math.round(412*fd.H/fd.W);c.drawImage(fd.img,0,0,cv.width,cv.height);note=st.ownName}
+  else{cv.width=412;cv.height=312;const sc=SC[st.sc];const fd=makeField(W0,H0,boxFromR(sc.R,sc.cx,sc.cy,W0,H0),31+KEY.indexOf(st.sc),false);drawField(cv,fd);drawOverlay(cv);note=sampleName()+'.png · 206 × 156 · Seek Compact'}}
+ else{cv.width=412;cv.height=309;const sc=SC[st.sc];const p=1;let Ri=sc.vR?(st.tr==='exp'?sc.vR*.35:st.tr==='sta'?sc.vR*.8:sc.vR):0;const fd=makeField(VW,VH,boxFromR(Ri,sc.cx,sc.cy,VW,VH),900+KEY.indexOf(st.sc)*7,true);drawField(cv,fd,true);note=sampleName()+'.mp4 · 320 × 240 · 15 fps'}
+ $('prevNote').textContent=note}
+
+/* ---------------- render: results ---------------- */
+function renderResults(){const res=st.res;$('noRes').classList.toggle('hide',!!res);$('resBody').classList.toggle('hide',!res);if(!res){$('resSub').textContent='';return}
+ $('resSub').textContent=`analysis_id ${res.id} · ${res.file} · ${ts(res.time)}`;
+ const rk=res.rk;
+ // alert
+ const ab=$('alertBar');ab.className='alert';ab.textContent='';
+ if(rk.level==='Critical'){ab.className='alert on Critical';ab.textContent='⚠ '+t('a_crit')+` · RS ${f1(rk.score)}`+(res.type==='video'?` · ${t('alert_frame')} ${res.best.i}`:'')}
+ else if(rk.level==='High'){ab.className='alert on High';ab.textContent='⚠ '+t('a_high')+` · RS ${f1(rk.score)}`+(res.type==='video'?` · ${t('alert_frame')} ${res.best.i}`:'')}
+ else if(res.agree==='Check'){ab.className='alert on Notice';ab.textContent='ⓘ '+t('a_notice')}
+ if(res.agree==='Check'&&(rk.level==='High'||rk.level==='Critical'))ab.textContent+='  ·  '+t('c_Check');
+ // condition
+ const bcls=res.agree==='Check'?'b-Check':res.agree==='Single'?'b-Single':'b-Confirmed';
+ $('condKv').innerHTML=`<span>${t('condition')}</span><b style="font-size:16px">${CL[res.ci]}</b><span>${t('confidence')}</span><b>${f2(res.conf)}</b>
+  <span>${t('agreement')}</span><span><span class="badge ${bcls}">${t('c_'+res.agree)}</span></span><span>${t('mode')}</span><span>${t(res.PS?'m_fused':'m_single')}</span>
+  <span>${t('thermal')}</span><b>${CL[argmax(res.PT)]} ${f2(Math.max(...res.PT))}</b><span>${t('sensor')}</span><b>${res.PS?CL[argmax(res.PS)]+' '+f2(Math.max(...res.PS)):'—'}</b>`;
+ // risk
+ $('rs').textContent=f1(rk.score);const lv=$('lvl');lv.className='lvl L-'+rk.level;lv.textContent=rk.level;
+ $('rsNote').textContent=res.type==='video'?`${t('max_note')} · ${t('frame')} ${res.best.i}`:t('img_note');
+ $('gi').style.left=clamp(rk.score,0,100)+'%';
+ const fm=rk.Tv!==null?`RS = 100 × (0.40×S + 0.30×D + 0.30×T)\n   = 100 × (0.40×${f2(rk.S)} + 0.30×${f2(rk.D)} + 0.30×${f2(rk.Tv)}) = ${f1(rk.score)}`
+  :`RS = 100 × (0.571×S + 0.429×D)\n   = 100 × (0.571×${f2(rk.S)} + 0.429×${f2(rk.D)}) = ${f1(rk.score)}`;
+ $('formula').innerHTML=fm.replace(/\n/g,'<br>').replace(/ {3}/g,'&nbsp;&nbsp;&nbsp;')+`<br>${rk.base}${rk.level!==rk.base?' → '+rk.level:''}`;
+ $('rules').innerHTML=`<li class="${rk.hit.includes(1)?'hit':''}">${rk.hit.includes(1)?'✓ ':'· '}${t('r1')}</li><li class="${rk.hit.includes(2)?'hit':''}">${rk.hit.includes(2)?'✓ ':'· '}${t('r2')}</li>`;
+ // probabilities
+ const rows=[['P_T',res.PT],['P_S',res.PS],['P_F',res.PS?res.PF:null]];
+ $('probT').innerHTML=`<tr><th></th>${CL.map(c=>`<th>${c}</th>`).join('')}</tr>`+rows.map(([n,p])=>`<tr><td class="c">${n}</td>${p?p.map((v,i)=>`<td class="${i===argmax(p)?'mx':''}">${f2(v)}</td>`).join(''):`<td colspan="4" style="color:#8a95a3">—</td>`}</tr>`).join('');
+ $('probNote').textContent=res.PS?'P_F = 0.5 × P_T + 0.5 × P_S':t('m_single');
+ // region
+ const fr=res.type==='video'?res.frames[st.frame]:null,box=fr?fr.box:res.box,W=res.type==='video'?VW:res.fd.W,H=res.type==='video'?VH:res.fd.H;
+ if(!box)$('regBox').innerHTML=`<div class="empty" style="padding:10px 0">${t('noreg')}</div><div class="note">${t('nms')(...res.ncand)}</div>`;
+ else{const R=fr?fr.R:res.R,D=fr?fr.D:res.D;const fill=fr?otsuFill(frameField(res,st.frame),box):res.fill;
+  $('regBox').innerHTML=`<div class="kv"><span>${t('w')}</span><b>${Math.round(box.w)} px</b><span>${t('h')}</span><b>${Math.round(box.h)} px</b><span>${t('A')}</span><b>${Math.round(box.w*box.h)} px²</b>
+  <span>${t('R')}</span><b>${f1(R)}% → S = ${f2(Sval(R))}</b><span>${t('ar')}</span><b>${f2(box.w/box.h)}</b><span>${t('fill')}</span><b>${f2(fill)}</b><span>${t('D')}</span><b>${f2(D)}</b></div>
+  <div class="note"><bdi dir="ltr">${W} × ${H} px</bdi>${fr?` · ${t('frame')} ${st.frame}`:''}<br>${t('nms')(...res.ncand)}</div>`}
+ // shap
+ if(!res.sens)$('shapBox').innerHTML=`<div class="empty" style="padding:10px 0">${t('shap_none')}</div>`;
+ else{const k=argmax(res.PS),sv=shapVals(res.sens.shap,res.PS[k]),mx=Math.max(...sv.map(Math.abs));
+  $('shapBox').innerHTML=`<div class="note" style="margin:0 0 8px">${CL[k]} · ${t('shap_base')} = ${f2(res.PS[k])}</div><div class="bars shap">${SENS.map((s,j)=>{const v=sv[j],wd=Math.abs(v)/mx*50;
+   return`<div class="bar"><span>${s}</span><div style="position:relative;height:10px;background:#eef1f5;border-radius:5px"><i style="position:absolute;top:0;height:100%;border-radius:4px;${v>=0?`left:50%;width:${wd}%;background:#c0392b`:`right:50%;width:${wd}%;background:#2f6fa3`}"></i><i style="position:absolute;left:50%;top:-2px;width:1px;height:14px;background:#9aa7b5"></i></div><span style="text-align:right">${v>=0?'+':''}${v.toFixed(3)}</span></div>`}).join('')}</div>`}
+ // views & video
+ $('vctl').classList.toggle('hide',res.type!=='video');$('trendCard').classList.toggle('hide',res.type!=='video');
+ [...$('views').children].forEach(b=>b.classList.toggle('on',b.dataset.v===st.view));
+ if(res.type==='video'){$('frame').value=st.frame;renderTrend(res)}
+ drawResult()}
+function drawResult(){const res=st.res;if(!res)return;const cv=$('cvRes');let fd,fr=null;
+ if(res.type==='video'){fr=res.frames[st.frame];fd=frameField(res,st.frame);$('frameLbl').textContent=`${t('frame')} ${st.frame} · t = ${(st.frame/5).toFixed(1)} s · ${fr.rk.level}`}else fd=res.fd;
+ const gray=res.type==='video';
+ if(st.view==='pre'){cv.width=336;cv.height=336}else{cv.width=412;cv.height=Math.round(412*fd.H/fd.W)}
+ if(res.own){const c=cv.getContext('2d');c.drawImage(fd.img,0,0,cv.width,cv.height)}else drawField(cv,fd,gray);
+ if(st.view==='input'&&!gray&&!res.own)drawOverlay(cv);
+ if(st.view==='det')drawBoxes(cv,fd,res,fr&&st.frame===NF-1?res.last:fr?{box:fr.box,D:fr.D,cand:[]}:null);
+ if(st.view==='cam')drawCam(cv,fd,res,fr);
+ let n={input:'in_note',pre:'pre_note',det:'det_note',cam:'cam_note'}[st.view];let txt=t(n);if(res.own)txt=t('own_note');if(res.type==='video')txt+=' '+t('vid_note');$('visNote').textContent=txt}
+function renderTrend(res){const W=640,H=200,pl=44,pr=14,pt=12,pb=40;const mx=Math.max(35,...res.frames.map(f=>f.R))*1.05;
+ const X=i=>pl+i/(NF-1)*(W-pl-pr),Y=v=>pt+(1-v/mx)*(H-pt-pb);let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:820px;direction:ltr;font-family:Arial;font-size:10px">`;
+ [[5,'5%'],[15,'15%'],[30,'30%']].forEach(([v,l])=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#d5dbe3" stroke-dasharray="4 3"/><text x="${pl-6}" y="${Y(v)+3}" text-anchor="end" fill="#5f6b7a">${l}</text>`});
+ s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa7b5"/><text x="${pl-6}" y="${Y(0)+3}" text-anchor="end" fill="#5f6b7a">0</text>`;
+ s+=`<polyline fill="none" stroke="#1f5f8b" stroke-width="2.2" points="${res.frames.map(f=>X(f.i)+','+Y(f.R)).join(' ')}"/>`;
+ const col={Low:'#2e7d5b',Medium:'#b8860b',High:'#d2691e',Critical:'#c0392b'};
+ res.frames.forEach(f=>{s+=`<rect x="${X(f.i)-9}" y="${H-pb+8}" width="${(W-pl-pr)/(NF-1)}" height="9" fill="${col[f.rk.level]}"/>`;s+=`<circle cx="${X(f.i)}" cy="${Y(f.R)}" r="${f.i===st.frame?5:2.5}" fill="${f.i===st.frame?'#00a3bf':'#1f5f8b'}"/>`});
+ s+=`<text x="${pl}" y="${H-6}" fill="#5f6b7a">0 s</text><text x="${W-pr}" y="${H-6}" text-anchor="end" fill="#5f6b7a">6 s</text><text x="${(W)/2}" y="${H-6}" text-anchor="middle" fill="#5f6b7a">R(t) · risk level per frame</text></svg>`;
+ $('trendSvg').innerHTML=s;const f=res.frames[st.frame];
+ $('trendNote').innerHTML=`${t('frame')} ${st.frame}: R = ${f1(f.R)}% · ${t('growth')} = ${f.G===null?'—':(f.G*100).toFixed(1)+'%'} · ${t('trend')}: <b>${f.tr||'—'}</b> · RS ${f1(f.rk.score)} (${f.rk.level})<br>G(t) = (R(t) − R(t−5)) / R(t−5): Expanding &gt; +10%, Shrinking &lt; −10%`}
+
+/* ---------------- render: history ---------------- */
+function tbl(rows,sel){if(!rows.length)return`<div class="empty">${t('no_hist')}</div>`;const ks=Object.keys(rows[0]);
+ return`<table><tr>${ks.map(k=>`<th>${k}</th>`).join('')}</tr>${rows.map(r=>`<tr data-id="${r.analysis_id}" class="${sel&&r.analysis_id===st.sel?'sel':''}" style="${sel?'cursor:pointer':''}">${ks.map(k=>`<td>${r[k]}</td>`).join('')}</tr>`).join('')}</table>`}
+function renderHistory(){$('tA').innerHTML=tbl(st.db.A,true);$('tR').innerHTML=tbl(st.db.R);$('tL').innerHTML=tbl(st.db.L);
+ $('tA').querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>{st.sel=+tr.dataset.id;renderHistory()});
+ const has=!!st.db.A.length;$('expBtn').toggleAttribute('disabled',!has);$('copyBtn').style.display=has?'':'none'}
+function csvOf(id){const a=st.db.A.find(r=>r.analysis_id===id);if(!a)return'';const q=v=>/[",\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v;
+ const line=o=>Object.values(o).map(q).join(',');let s='# ANALYSIS\n'+Object.keys(a).join(',')+'\n'+line(a)+'\n';
+ const R=st.db.R.filter(r=>r.analysis_id===id).reverse();if(R.length)s+='\n# DETECTED_REGION\n'+Object.keys(R[0]).join(',')+'\n'+R.map(line).join('\n')+'\n';
+ const A=st.db.L.filter(r=>r.analysis_id===id);if(A.length)s+='\n# ALERT\n'+Object.keys(A[0]).join(',')+'\n'+A.map(line).join('\n')+'\n';return s}
+
+/* ---------------- render: system ---------------- */
+function renderSystem(){const chip=a=>`<div class="chips">${a.map(x=>`<span class="tag">${x}</span>`).join('')}</div>`;
+ const Ls=[['L_pres','l_pres',['Streamlit','Matplotlib']],['L_app','l_app',['Python 3.10','OpenCV','NumPy','Pandas']],['L_ai','l_ai',['PyTorch · ResNet-50','Scikit-learn · Random Forest','Ultralytics YOLOv8s','pytorch-grad-cam','SHAP']],['L_data','l_data',['SQLite','config file','CSV']]];
+ $('layers').innerHTML=Ls.map(([a,b,c],i)=>`${i?'<div class="arrow">▲ ▼</div>':''}<div class="layer"><div><b>${t(a)}</b><div class="note" style="margin-top:3px">${t(b)}</div></div>${chip(c)}</div>`).join('')+`<div class="note">Google Colab (GPU) → ${L==='ar'?'تدريب النماذج':'model training'}</div>`;
+ const cfg=[['cfg_w','0.40 · 0.30 · 0.30'],['cfg_w1','0.571 · 0.429'],['cfg_S','0 · 0.25 (<5%) · 0.50 (<15%) · 0.75 (<30%) · 1.0'],['cfg_T','Shrinking 0 · Stable 0.5 · Expanding 1.0'],['cfg_g','±10%'],['cfg_lv','Low <30 · Medium <55 · High <75 · Critical ≥75'],['cfg_f','0.5 · 0.5'],['cfg_y','conf ≥ 0.25 · NMS IoU 0.45']];
+ $('cfgT').innerHTML=`<tr><th>${t('k')}</th><th>${t('v')}</th></tr>`+cfg.map(([k,v])=>`<tr><td>${t(k)}</td><td style="direction:ltr;unicode-bidi:isolate;white-space:normal">${v}</td></tr>`).join('');
+ $('dsT').innerHTML=`<tr><th>${t('ds')}</th><th>${t('n')}</th><th>${t('use')}</th></tr><tr><td>MultimodalGasData</td><td>6,400</td><td>${t('ds1')}</td></tr><tr><td>Gas-DB</td><td>1,293</td><td>${t('ds2')}</td></tr><tr><td>GasVid</td><td>31 videos</td><td>${t('ds3')}</td></tr>`}
+
+/* ---------------- nav / lang ---------------- */
+let page='upload';
+function go(p){page=p;['upload','results','history','system'].forEach(x=>$('p-'+x).classList.toggle('hide',x!==p));
+ [...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+ if(p==='results')renderResults();if(p==='history')renderHistory();if(p==='system')renderSystem();if(p==='upload')renderUpload();window.scrollTo(0,0)}
+function applyLang(){document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('langBtn').textContent=L==='ar'?'English':'العربية';
+ renderSteps(st._stepState);if(st.res)st.db.A.forEach(r=>{});go(page)}
+$('langBtn').onclick=()=>{L=L==='en'?'ar':'en';try{localStorage.setItem('tg_lang',L)}catch(e){}applyLang()};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)};
+function seg(id,key,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));cb&&cb();renderUpload();renderSteps()}}
+seg('segType','type',()=>{if(st.type==='video'){st.own=null;$('fileImg').value='';$('clearImg').classList.add('hide')}});
+seg('segSc','sc',()=>{if(st.own){st.own=null;$('fileImg').value='';$('clearImg').classList.add('hide');$('msgIn').className='msg'}});seg('segTr','tr');seg('segSen','sen',()=>{$('msgSen').className='msg'});
+$('fileImg').onchange=e=>{const f=e.target.files[0];if(!f)return;const ext=f.name.split('.').pop().toLowerCase();
+ if(!['jpg','jpeg','png'].includes(ext)){showMsg('msgIn','err',t('err_fmt'));e.target.value='';return}
+ const img=new Image();img.onload=()=>{if(img.width<32||img.height<32){showMsg('msgIn','err',t('err_small'));e.target.value='';return}st.own=img;st.ownName=f.name;showMsg('msgIn','ok',t('ok_img')+` ${f.name} · ${img.width} × ${img.height}`);$('clearImg').classList.remove('hide');drawPreview()};
+ img.onerror=()=>showMsg('msgIn','err',t('err_read'));img.src=URL.createObjectURL(f)};
+$('clearImg').onclick=()=>{st.own=null;$('fileImg').value='';$('clearImg').classList.add('hide');$('msgIn').className='msg';drawPreview()};
+$('fileCsv').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{const lines=txt.trim().split(/\r?\n/).map(l=>l.split(/[,;]/).map(x=>x.trim()));
+ const hd=lines[0].map(h=>h.toUpperCase().replace(/[\s_]/g,'-').replace(/^MQ(\d)/,'MQ-$1'));const idx=SENS.map(s=>hd.indexOf(s));
+ const row=lines[1]||[];const vals=idx.map(i=>i<0?NaN:parseFloat(row[i]));
+ if(idx.some(i=>i<0)||vals.some(v=>isNaN(v))){st.csv=null;showMsg('msgSen','err',t('err_csv'));renderUpload();return}
+ st.csv=vals;st.csvName=f.name;showMsg('msgSen','ok',t('ok_csv')+' '+f.name);renderUpload()}).catch(()=>showMsg('msgSen','err',t('err_read')))};
+$('runBtn').onclick=run;
+$('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;[...$('views').children].forEach(x=>x.classList.toggle('on',x===b));drawResult()};
+$('frame').oninput=e=>{st.frame=+e.target.value;renderResults()};
+$('playBtn').onclick=()=>{if(st.playing){clearInterval(st.playing);st.playing=null;$('playBtn').textContent='▶';return}
+ if(st.frame>=NF-1)st.frame=0;$('playBtn').textContent='❚❚';st.playing=setInterval(()=>{st.frame++;if(st.frame>=NF-1){st.frame=NF-1;clearInterval(st.playing);st.playing=null;$('playBtn').textContent='▶'}renderResults()},200)};
+$('expBtn').onclick=()=>{const s=csvOf(st.sel);if(!s)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+s],{type:'text/csv'}));a.download=`ThermoGas_report_A${String(st.sel).padStart(4,'0')}.csv`;document.body.appendChild(a);a.click();a.remove();$('expNote').textContent=t('dl_done')}catch(e){}};
+$('copyBtn').onclick=()=>{const s=csvOf(st.sel);const ok=()=>$('expNote').textContent=t('copied');
+ if(navigator.clipboard)navigator.clipboard.writeText(s).then(ok).catch(()=>fb());else fb();
+ function fb(){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){}ta.remove()}};
+
+try{const s=localStorage.getItem('tg_lang');if(s==='ar'||s==='en')L=s}catch(e){}
+applyLang();renderSteps();
+</script>
+</body>
+</html>
